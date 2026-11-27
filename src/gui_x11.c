@@ -285,16 +285,14 @@ static bool gui_get_resize_hints(const clap_plugin_t *plugin,
          <*clap_plugin_t>          - the plugin instance (unused)
          <*clap_gui_resize_hints_t> - structure filled with the hints
        Returns:
-         <bool> - always true
-       Horizontal and vertical resizing are both allowed; aspect ratio is
-       not enforced. */
+         <bool> - always false */
     (void)plugin; (void)hints;
     return false;
 }
 
 static bool gui_adjust_size(const clap_plugin_t *plugin,
                                 uint32_t *width, uint32_t *height) {
-    /* CLAP GUI extension – clamp a proposed size to the minimums.
+    /* CLAP GUI extension - enforce fixed size.
        Inputs:
          <*clap_plugin_t> - the plugin instance (unused)
          <*w,*h>          - in/out size that may be adjusted
@@ -403,7 +401,7 @@ static void gui_on_fd(const clap_plugin_t *plugin, int fd,
          <fd>                 - file descriptor that became readable
          <clap_posix_fd_flags_t> - event flags
        Drains the X event queue.  Expose and ConfigureNotify trigger
-       a full repaint.  ButtonPress is ignored (no interactive controls). */
+       a full repaint. */
     (void)fd; (void)flags;
     cl_plug_t *p = plugin->plugin_data;
     if (!p->dpy || !p->gui_created) return;

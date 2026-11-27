@@ -267,7 +267,7 @@ static bool write_all(const clap_ostream_t *os, const void *data,
        Inputs:
         <*clap_ostream_t> - output stream supplied by CLAP host
         <*void>           - address of the data to write
-        <uint64_t>        - number of bytes to write
+        <uint32_t>        - number of bytes to write
        Returns:
         <int>             - 1 if all bytes were written successfully
                             0 if the stream reported an error */
@@ -286,7 +286,7 @@ static bool read_all(const clap_istream_t *is, void *data, uint32_t size) {
        Inputs:
         <*clap_istream_t> - input stream supplied by the host
         <*void>           - pointer to the destination memory
-        <uint64_t>        - number of bytes to read
+        <uint32_t>        - number of bytes to read
        Returns:
         <int>             - 1 if all bytes were read successfully
                             0 if the stream reported an error */
