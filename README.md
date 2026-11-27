@@ -2,6 +2,8 @@
 
 Minimal C99 CLAP soft clipper with a lightweight X11 GUI.
 
+![screenshot](imgs/C99Clip.jpeg?raw=true)
+
 ## Build
 
 All you need is:
