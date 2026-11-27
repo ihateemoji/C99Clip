@@ -95,13 +95,15 @@ void cl_gui_redraw(cl_plug_t *p) {
 
 static bool gui_is_api_supported(const clap_plugin_t *plugin, const char *api, bool is_floating) {
     (void)plugin;
-    return !strcmp(api, CLAP_WINDOW_API_X11) && is_floating;
+    (void)is_floating;
+    /* Match C99Gonio: prefer embedded X11, but also allow floating if a host insists */
+    return !strcmp(api, CLAP_WINDOW_API_X11);
 }
 
 static bool gui_get_preferred_api(const clap_plugin_t *plugin, const char **api, bool *is_floating) {
     (void)plugin;
     *api = CLAP_WINDOW_API_X11;
-    *is_floating = true;
+    *is_floating = false;   /* embedded, same as C99Gonio */
     return true;
 }
 
@@ -114,28 +116,21 @@ static bool gui_create(const clap_plugin_t *plugin, const char *api, bool is_flo
     if (!p->dpy) return false;
 
     int screen = DefaultScreen(p->dpy);
+    unsigned long bg = cl_col(CL_BG_R, CL_BG_G, CL_BG_B);
     p->win = XCreateSimpleWindow(p->dpy, RootWindow(p->dpy, screen),
-                                 100, 100, p->gui_w, p->gui_h, 0,
-                                 BlackPixel(p->dpy, screen),
-                                 cl_col(CL_BG_R, CL_BG_G, CL_BG_B));
+                                 0, 0, p->gui_w, p->gui_h, 0, bg, bg);
 
-    /* Tell the window manager we want to handle the close button ourselves */
-    Atom wm_delete = XInternAtom(p->dpy, "WM_DELETE_WINDOW", False);
-    XSetWMProtocols(p->dpy, p->win, &wm_delete, 1);
-
-    /* Make it a normal / utility window so it stays open when other windows
-       are clicked (does not behave like a modal dialog that closes on focus loss). */
-    Atom wm_type = XInternAtom(p->dpy, "_NET_WM_WINDOW_TYPE", False);
-    Atom wm_type_utility = XInternAtom(p->dpy, "_NET_WM_WINDOW_TYPE_UTILITY", False);
-    if (wm_type != None && wm_type_utility != None) {
-        XChangeProperty(p->dpy, p->win, wm_type, XA_ATOM, 32,
-                        PropModeReplace, (unsigned char *)&wm_type_utility, 1);
+    /* backing store to reduce flicker */
+    {
+        XSetWindowAttributes wa;
+        wa.backing_store = WhenMapped;
+        XChangeWindowAttributes(p->dpy, p->win, CWBackingStore, &wa);
     }
 
     XStoreName(p->dpy, p->win, "C99Clip");
     XSelectInput(p->dpy, p->win,
                  ExposureMask | ButtonPressMask | ButtonReleaseMask |
-                 PointerMotionMask | StructureNotifyMask | FocusChangeMask);
+                 PointerMotionMask | StructureNotifyMask);
     p->gc = XCreateGC(p->dpy, p->win, 0, NULL);
 
     p->xfd = ConnectionNumber(p->dpy);
@@ -146,6 +141,7 @@ static bool gui_create(const clap_plugin_t *plugin, const char *api, bool is_flo
         p->host_timer->register_timer(p->host, 16, &p->timer_id);
 
     p->gui_created = 1;
+    p->gui_visible = 0;
     return true;
 }
 
@@ -219,13 +215,20 @@ static bool gui_set_size(const clap_plugin_t *plugin, uint32_t width, uint32_t h
 }
 
 static bool gui_set_parent(const clap_plugin_t *plugin, const clap_window_t *window) {
-    (void)plugin; (void)window;
-    return false; /* floating only for simplicity */
+    cl_plug_t *p = plugin->plugin_data;
+    if (!window || !p->dpy || !p->win) return false;
+    if (strcmp(window->api, CLAP_WINDOW_API_X11) != 0) return false;
+
+    /* Reparent into the host's window — same approach as C99Gonio */
+    XReparentWindow(p->dpy, p->win, (Window)window->x11, 0, 0);
+    XMapWindow(p->dpy, p->win);
+    XFlush(p->dpy);
+    return true;
 }
 
 static bool gui_set_transient(const clap_plugin_t *plugin, const clap_window_t *window) {
     (void)plugin; (void)window;
-    return false;
+    return true;
 }
 
 static void gui_suggest_title(const clap_plugin_t *plugin, const char *title) {
@@ -245,10 +248,9 @@ static bool gui_show(const clap_plugin_t *plugin) {
 
 static bool gui_hide(const clap_plugin_t *plugin) {
     cl_plug_t *p = plugin->plugin_data;
-    /* Only hide if we have already decided to close (via WM_DELETE_WINDOW).
-       Clicking other windows must not unmap us. */
-    if (!p->gui_visible && p->dpy && p->win)
+    if (p->dpy && p->win)
         XUnmapWindow(p->dpy, p->win);
+    p->gui_visible = 0;
     return true;
 }
 
@@ -281,26 +283,7 @@ static void gui_on_fd(const clap_plugin_t *plugin, int fd, clap_posix_fd_flags_t
         XEvent ev;
         XNextEvent(p->dpy, &ev);
 
-        /* User clicked the window close button — this is the only way to close */
-        if (ev.type == ClientMessage) {
-            Atom wm_delete = XInternAtom(p->dpy, "WM_DELETE_WINDOW", False);
-            if ((Atom)ev.xclient.data.l[0] == wm_delete) {
-                /* Tell the host the GUI was closed by the user */
-                if (p->host_gui && p->host_gui->closed)
-                    p->host_gui->closed(p->host, false);
-                /* Hide ourselves; the host will usually call gui_destroy */
-                p->gui_visible = 0;
-                if (p->win)
-                    XUnmapWindow(p->dpy, p->win);
-                return;
-            }
-        }
-        /* Ignore focus changes — clicking another window should just raise that
-           window, not close this one. */
-        else if (ev.type == FocusIn || ev.type == FocusOut) {
-            /* do nothing */
-        }
-        else if (ev.type == Expose && ev.xexpose.count == 0) {
+        if (ev.type == Expose && ev.xexpose.count == 0) {
             cl_gui_paint(p);
         }
         else if (ev.type == ButtonPress && ev.xbutton.button == 1) {
