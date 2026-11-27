@@ -26,9 +26,6 @@ void cl_clamp(cl_state_t *st) {
     if (st->threshold_db < -36.0f) st->threshold_db = -36.0f;
     if (st->ceiling_db   > 0.0f)  st->ceiling_db   = 0.0f;
     if (st->ceiling_db   < -18.0f) st->ceiling_db   = -18.0f;
-    /* ceiling must not be below threshold */
-    if (st->ceiling_db < st->threshold_db + 0.1f)
-        st->ceiling_db = st->threshold_db + 0.1f;
 }
 
 static float soft_clip_sample(float x, float thresh, float ceil_lin) {
