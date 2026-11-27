@@ -79,14 +79,14 @@ static const char *s_features[] = {
 
 static const clap_plugin_descriptor_t s_descriptor = {
     .clap_version = CLAP_VERSION_INIT,
-    .id           = "com.example.C99Clip",
+    .id           = "com.ihateemoji.C99Clip",
     .name         = "C99Clip",
-    .vendor       = "C99Audio",
+    .vendor       = "ihateemoji",
     .url          = "",
     .manual_url   = "",
     .support_url  = "",
     .version      = "1.0.0",
-    .description  = "Minimal soft clipper",
+    .description  = "C99 Minimal soft clipper.",
     .features     = s_features,
 };
 
