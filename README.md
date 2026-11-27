@@ -30,5 +30,6 @@ git submodule update --init --recursive
 
 ## Theming
 
-Colours are simple `#define`s in `src/clipper.h`. Edit them and rebuild.  
-See `THEMING.md` for details.
+Colours are simple `#define`s in `src/clipper.h`.  
+Pre-made themes live in `themes/` as patches (Amber CRT, Nord, Vintage Green, Gruvbox Dark, Dracula).  
+See `THEMING.md` for how to apply them and how to create new ones.

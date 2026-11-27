@@ -1,0 +1,41 @@
+--- src/clipper.h
++++ src/clipper.h
+@@ -50,20 +50,20 @@
+ /* ---- colours (RGB 0-255) ---------------------------------------------- */
+ 
+-#define CL_BG_R    18
+-#define CL_BG_G    20
+-#define CL_BG_B    24
+-#define CL_FG_R   230
+-#define CL_FG_G   234
+-#define CL_FG_B   240
+-#define CL_ACC_R   70
+-#define CL_ACC_G  200
+-#define CL_ACC_B  220
+-#define CL_RED_R  220
+-#define CL_RED_G   90
+-#define CL_RED_B   90
+-#define CL_BAR_R   28
+-#define CL_BAR_G   30
+-#define CL_BAR_B   36
+-#define CL_DIM_R   90
+-#define CL_DIM_G   96
+-#define CL_DIM_B  110
++#define CL_BG_R    40
++#define CL_BG_G    42
++#define CL_BG_B    54
++#define CL_FG_R   248
++#define CL_FG_G   248
++#define CL_FG_B   242
++#define CL_ACC_R  139
++#define CL_ACC_G  233
++#define CL_ACC_B  253
++#define CL_RED_R  255
++#define CL_RED_G   85
++#define CL_RED_B   85
++#define CL_BAR_R   50
++#define CL_BAR_G   52
++#define CL_BAR_B   64
++#define CL_DIM_R  189
++#define CL_DIM_G  147
++#define CL_DIM_B  249
