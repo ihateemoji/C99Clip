@@ -42,11 +42,13 @@ static float soft_clip_sample(float x, float thresh, float ceil_lin) {
         produce audible but gentle saturation, while extreme peaks are
         firmly limited. */
     float ax = fabsf(x);
+    float range = ceil_lin - thresh;
+    if (range < 1e-8f) {
+        thresh = ceil_lin - 1e-8f;
+        range = 1e-8f;
+    }
     if (ax <= thresh)
         return x;
-    float range = ceil_lin - thresh;
-    if (range < 1e-8f)
-        return copysignf(ceil_lin, x);
     /* how far past the threshold (0 = just over, large = way over) */
     float over = (ax - thresh) / range;
     /* smooth asymptotic curve */
@@ -373,8 +375,8 @@ static clap_process_status cl_process(const clap_plugin_t *plugin,
     /* Prefer 32-bit; fall back to 64-bit if that's all the host gave us */
     const bool use32 = process->audio_inputs[0].data32 != NULL
                     && process->audio_outputs[0].data32 != NULL;
-    const float thresh = db_to_lin(p->st.threshold_db);
-    const float ceil_l = db_to_lin(p->st.ceiling_db);
+    float thresh = db_to_lin(p->st.threshold_db);
+    float ceil_l = db_to_lin(p->st.ceiling_db);
     float peak_in  = 0.0f;
     float peak_out = 0.0f;
     if (use32) {
@@ -421,8 +423,12 @@ static clap_process_status cl_process(const clap_plugin_t *plugin,
        Also credit any sample that went over the threshold even if the
        soft curve only shaved a little off the absolute peak. */
     float red = 0.0f;
+    float range = ceil_l - thresh;
+    if (range < 1e-8f) {
+        thresh = ceil_l - 1e-8f;
+    }
     if (peak_in > thresh && peak_in > 1e-8f) {
-        float over_db = lin_to_db(peak_in) - p->st.threshold_db;
+        float over_db = lin_to_db(peak_in) - lin_to_db(thresh);
         if (over_db < 0.0f) over_db = 0.0f;
         float peak_red = 0.0f;
         if (peak_out > 1e-10f && peak_in > peak_out)
